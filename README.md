@@ -19,7 +19,7 @@
 **Step 1 — download and start it** (Linux x86-64, one command):
 
 ```bash
-mkdir -p ~/pingping && cd ~/pingping && curl -LO https://github.com/githubflyideas/pingping/releases/download/v0.7.13/pingping-linux-amd64 && mv pingping-linux-amd64 pingping && chmod +x pingping && ./pingping
+mkdir -p ~/pingping && cd ~/pingping && curl -LO https://github.com/githubflyideas/pingping/releases/download/v0.7.14/pingping-linux-amd64 && mv pingping-linux-amd64 pingping && chmod +x pingping && ./pingping
 ```
 
 **Step 2 — open it.** Go to <http://localhost:8518>. The first screen
@@ -34,13 +34,13 @@ a host name or IP, watched by ping, TCP or HTTP. Everything — targets,
 accounts, the password — is changed in the console, while it runs.
 
 **Windows:** download
-[pingping-0.7.13-setup.exe](https://github.com/githubflyideas/pingping/releases/download/v0.7.13/pingping-0.7.13-setup.exe)
+[pingping-0.7.14-setup.exe](https://github.com/githubflyideas/pingping/releases/download/v0.7.14/pingping-0.7.14-setup.exe)
 and run it. It asks for a port (8518 is fine), installs pingping as a
 service, and opens the console in your browser at the end — the same
 first screen, create the admin account. A tray icon shows the status.
 
 **macOS (Apple silicon):** download
-[pingping-darwin-arm64](https://github.com/githubflyideas/pingping/releases/download/v0.7.13/pingping-darwin-arm64),
+[pingping-darwin-arm64](https://github.com/githubflyideas/pingping/releases/download/v0.7.14/pingping-darwin-arm64),
 then `chmod +x pingping-darwin-arm64` and run it — same steps as Linux.
 
 ## Going live
