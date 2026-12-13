@@ -86,7 +86,7 @@ func startApp(cfg *Config, portOverride int, bindOverridden bool) (*app, error) 
 		run:   run,
 		lns:   lns,
 		stopC: make(chan struct{}),
-		srv:   &http.Server{Handler: newMux(cfg, store, run)},
+		srv:   &http.Server{Handler: newMux(cfg, store, run), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second},
 	}
 	go store.flushLoop(a.stopC)
 	go housekeeping(cfg, store, a.stopC)
