@@ -11,9 +11,9 @@ import (
 	"time"
 )
 
-// ---- ICMP:纯 syscall,无第三方依赖 ----
-// 优先 SOCK_DGRAM(无需 root,需 sysctl ping_group_range 允许),
-// 失败回退 SOCK_RAW(需要 root 或 cap_net_raw)。
+// ---- ICMP: pure syscalls, no third-party dependencies ----
+// Prefer SOCK_DGRAM (no root needed, subject to the ping_group_range sysctl),
+// and fall back to SOCK_RAW on failure (needs root or cap_net_raw).
 
 func icmpRound(host string, packets int, gap, timeout time.Duration) (Round, error) {
 	r := Round{T: time.Now().Unix(), S: packets}
@@ -40,11 +40,11 @@ func icmpRound(host string, packets int, gap, timeout time.Duration) (Round, err
 		pkt := buildEcho(id, i, nonce)
 		sendAt[i] = time.Now()
 		if err := syscall.Sendto(fd, pkt, 0, dst); err != nil {
-			continue // 单包发送失败不终止整轮
+			continue // one failed send does not abort the round
 		}
 		collect(fd, raw, id, nonce, sendAt, got, &r, time.Now().Add(gap))
 	}
-	// 尾窗:等最后一批在途包
+	// Tail window: wait for the last batch in flight
 	collect(fd, raw, id, nonce, sendAt, got, &r, time.Now().Add(timeout))
 	return r, nil
 }
@@ -70,8 +70,9 @@ func buildEcho(id, seq int, nonce [4]byte) []byte {
 	return p
 }
 
-// collect 在 deadline 前持续收包,匹配到未回收的 seq 就记 RTT。
-// 乱序、迟到的回包都能被后续窗口捞回,RTT 按各自 sendAt 计算,不失真。
+// collect keeps receiving until the deadline, recording RTT for each
+// outstanding seq it matches. Out-of-order and late replies are picked
+// up by later windows; RTT is computed from each packet's own sendAt.
 func collect(fd int, raw bool, id int, nonce [4]byte, sendAt []time.Time, got []bool, r *Round, deadline time.Time) {
 	buf := make([]byte, 1500)
 	want := icmpPayload(nonce)
@@ -82,12 +83,12 @@ func collect(fd int, raw bool, id int, nonce [4]byte, sendAt []time.Time, got []
 		}
 		wait := remain
 		if wait > 50*time.Millisecond {
-			wait = 50 * time.Millisecond // 50ms 一跳,保证按时退出
+			wait = 50 * time.Millisecond // 50ms steps, so exit stays on time
 		}
 		if wait < time.Millisecond {
 			wait = time.Millisecond
 		}
-		tv := syscall.NsecToTimeval(wait.Nanoseconds()) // 可移植:linux/darwin 的 Timeval 字段类型不同
+		tv := syscall.NsecToTimeval(wait.Nanoseconds()) // portable: Timeval field types differ on linux/darwin
 		syscall.SetsockoptTimeval(fd, syscall.SOL_SOCKET, syscall.SO_RCVTIMEO, &tv)
 		n, _, err := syscall.Recvfrom(fd, buf, 0)
 		now := time.Now()
@@ -98,17 +99,18 @@ func collect(fd int, raw bool, id int, nonce [4]byte, sendAt []time.Time, got []
 			return
 		}
 		pkt := buf[:n]
-		if raw && n >= 20 { // raw socket 带 IP 头,剥掉
+		if raw && n >= 20 { // raw sockets include the IP header; strip it
 			ihl := int(pkt[0]&0x0f) * 4
 			if n <= ihl {
 				continue
 			}
 			pkt = pkt[ihl:n]
 		}
-		if len(pkt) < 8+len(want) || pkt[0] != 0 { // 只认 echo reply
+		if len(pkt) < 8+len(want) || pkt[0] != 0 { // echo replies only
 			continue
 		}
-		// raw socket 会收到本机所有 ICMP 回包,靠 id+nonce 隔离并发目标
+		// A raw socket receives every ICMP reply on the host; id+nonce
+		// isolate concurrent targets from each other.
 		if raw && int(binary.BigEndian.Uint16(pkt[4:6])) != id {
 			continue
 		}

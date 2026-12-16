@@ -601,10 +601,11 @@ func (a *webApp) handleVersion(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"version":        version,
 		"retention_days": a.cfg.RetentionDays,
-		"hot_days":       a.cfg.HotDays, // 原始样本保留天数,控制台据此判断对比段读原始层还是小时汇总
-		"has_logo":       a.hasLogo(),
-		"needs_setup":    a.store.NeedsSetup(),
-		"authed":         a.authed(r),
+		"hot_days":       a.cfg.HotDays, // raw-sample retention days; the console uses it to decide whether
+		// the comparison segment reads the raw layer or hourly rollups
+		"has_logo":    a.hasLogo(),
+		"needs_setup": a.store.NeedsSetup(),
+		"authed":      a.authed(r),
 	})
 }
 

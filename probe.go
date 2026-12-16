@@ -9,13 +9,13 @@ import (
 	"time"
 )
 
-// Round 是 pingping 的原子数据单元:一轮探测的全部原始样本。
-// 存分布而不是均值 —— 这是整个项目的立项理由。
+// Round is pingping's atomic data unit: all raw samples of one probe round.
+// It stores the distribution, not a mean -- that is the point of the project.
 type Round struct {
-	T  int64     `json:"t"`           // unix 秒
-	S  int       `json:"s"`           // 发出
-	R  int       `json:"r"`           // 收到
-	MS []float64 `json:"ms"`          // RTT 样本(毫秒)
+	T  int64     `json:"t"`           // unix seconds
+	S  int       `json:"s"`           // sent
+	R  int       `json:"r"`           // received
+	MS []float64 `json:"ms"`          // RTT samples (ms)
 	B  bool      `json:"b,omitempty"` // flagged as a loss burst
 	Z  float64   `json:"z,omitempty"` // robust z-score behind the flag (tooltip evidence)
 }
@@ -53,8 +53,10 @@ func icmpPayload(nonce [4]byte) []byte {
 	return p
 }
 
-// probeParams 解析目标的探测节奏。优先级:显式 interval_sec > pace 档位 > 全局默认。
-// fast 档同时把每轮包数提到 30,分布更细 —— 快节奏链路值得更好的分辨率。
+// probeParams resolves a target's probing pace. Priority: explicit
+// interval_sec > pace tier > global default.
+// The fast tier also raises packets per round to 30 for a finer
+// distribution -- fast-paced links deserve better resolution.
 func probeParams(t TargetCfg, p ProbeCfg) (interval time.Duration, packets int) {
 	iv, pk := p.IntervalSec, p.Packets
 	switch t.Pace {
@@ -107,7 +109,7 @@ func probeLoop(t TargetCfg, p ProbeCfg, store *Store, det *Detector, stop chan s
 		}
 		if err != nil {
 			log.Printf("[%s] probe error: %v", t.Name, err)
-			r = Round{T: time.Now().Unix(), S: packets, R: 0} // 解析失败按全丢记录,不留时间空洞
+			r = Round{T: time.Now().Unix(), S: packets, R: 0} // resolution failure counts as total loss; no time gaps
 		}
 		r.B, r.Z = det.CheckBurst(t.Name, r) // verdict + z evidence, written with the round
 		if err := store.Append(t.Name, r); err != nil {
@@ -134,10 +136,10 @@ func resolveIPv4(host string) ([4]byte, error) {
 			return out, nil
 		}
 	}
-	return out, fmt.Errorf("%s 没有 IPv4 地址(v1 仅支持 IPv4)", host)
+	return out, fmt.Errorf("%s has no IPv4 address (v1 supports IPv4 only)", host)
 }
 
-// ---- TCP:connect 耗时即 RTT 近似 ----
+// ---- TCP: connect time as an RTT approximation ----
 // Resolve once per round and dial the IP: Go doesn't cache DNS, so dialing a
 // hostname would add a lookup to every sample and measure the resolver, not the link.
 //
