@@ -3,6 +3,13 @@
 All notable changes to pingping are documented here. Releases before this
 file was added are described on the GitHub Releases page.
 
+## 0.7.19 - 2026-12-25
+
+- New logo: an oscilloscope tile with a cyan double-spike trace. It
+  replaces the old mark everywhere — console header, sign-in, settings
+  and first-run pages, the favicon, the Windows executable and tray
+  icons, and the README banner.
+
 ## 0.7.18 - 2026-12-25
 
 - The built-in header logo is larger (30px to 38px), and a custom
